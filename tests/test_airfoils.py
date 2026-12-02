@@ -52,6 +52,18 @@ def test_cambered_airfoil_is_asymmetric():
     assert centre_offset != 0  # camber shifts the body off the centreline
 
 
+def test_cambered_naca_with_zero_position_raises():
+    # Camber position 0 means the camber line is never applied (the
+    # `p > 0` branch is skipped), so "4012" silently rendered the same
+    # symmetric airfoil as "0012" despite the 4% camber digit.
+    for naca_string in ("4012", "9012"):
+        with pytest.raises(ValueError, match="camber position"):
+            generate_naca4(SHAPE, CX, CY, CHORD, naca_string)
+    # Zero camber with position 0 is the symmetric case and still builds.
+    mask = generate_naca4(SHAPE, CX, CY, CHORD, "0012")
+    assert mask.sum() > 100
+
+
 def test_kfm_types_nonempty():
     for kfm_type in (1, 2, 3, 4):
         mask = generate_kfm(SHAPE, CX, CY, CHORD, kfm_type)

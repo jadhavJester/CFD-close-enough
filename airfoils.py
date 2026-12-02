@@ -20,7 +20,17 @@ def generate_naca4(shape, cx, cy, chord, naca_string, aoa_deg=0):
     m = int(naca_string[0]) / 100.0
     p = int(naca_string[1]) / 10.0
     t = int(naca_string[2:]) / 100.0
-    
+
+    # A cambered label with position 0 (e.g. "4012") claims camber that is
+    # never applied: the `p > 0` branch below is skipped, so it silently
+    # renders the same symmetric airfoil as "0012". Reject it like the
+    # other degenerate inputs instead.
+    if m > 0 and p == 0:
+        raise ValueError(
+            "NACA camber position must be greater than zero when camber "
+            f"is non-zero, got {naca_string!r}"
+        )
+
     aoa_rad = np.radians(aoa_deg)
     cos_a = np.cos(-aoa_rad)
     sin_a = np.sin(-aoa_rad)
