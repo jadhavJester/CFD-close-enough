@@ -35,7 +35,21 @@ def test_step_naca_param_position_keys():
     # decreased the camber position.
     assert step_naca_param("NACA2412", "s") == "NACA2312"
     assert step_naca_param("NACA2912", "w") == "NACA2912"
-    assert step_naca_param("NACA2012", "s") == "NACA2012"
+    # A cambered label never steps to position 0: that would drop the
+    # camber line entirely (generate_naca4 rejects such labels).
+    assert step_naca_param("NACA2112", "s") == "NACA2112"
+    # An already-invalid label repairs itself instead of staying invalid.
+    assert step_naca_param("NACA2012", "s") == "NACA2112"
+    # Symmetric labels can still step down to position 0 (it is inert).
+    assert step_naca_param("NACA0112", "s") == "NACA0012"
+
+
+def test_step_naca_param_introducing_camber_defaults_position():
+    # Adding camber to a symmetric label defaults the position to 4, the
+    # standard mid-chord position — position 0 would drop the camber line.
+    assert step_naca_param("NACA0012", "q") == "NACA1412"
+    # A non-zero position is kept as-is.
+    assert step_naca_param("NACA0912", "q") == "NACA1912"
 
 
 def test_step_naca_param_thickness_keys():
@@ -61,6 +75,12 @@ def test_is_valid_typed_naca():
     # Thickness 00 renders as a 1-pixel line, not an airfoil.
     assert not is_valid_typed_naca("0000")
     assert not is_valid_typed_naca("2400")
+    # A cambered label with position 0 claims camber that is never
+    # applied (it renders as the symmetric airfoil), and generate_naca4
+    # now rejects it — so the input box must too, or the app would crash
+    # from the event loop.
+    assert not is_valid_typed_naca("4012")
+    assert not is_valid_typed_naca("9012")
     # Wrong length / non-digits are rejected like before.
     assert not is_valid_typed_naca("012")
     assert not is_valid_typed_naca("24122")
