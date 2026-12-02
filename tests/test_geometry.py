@@ -53,6 +53,19 @@ def test_nonpositive_chord_or_span_raises():
         generate_naca_airfoil("0012", 0.0, span=-0.5)
 
 
+def test_cambered_naca_with_zero_position_raises():
+    # Camber position 0 means the camber line is never applied (the
+    # `p > 0` branch is skipped), so "4012" silently built the same
+    # symmetric airfoil as "0012" despite the 4% camber digit.
+    with pytest.raises(ValueError, match="camber position"):
+        generate_naca_airfoil("4012", 0.0)
+    with pytest.raises(ValueError, match="camber position"):
+        generate_naca_airfoil("9012", 0.0)
+    # Zero camber with position 0 is the symmetric case and still builds.
+    mesh = generate_naca_airfoil("0012", 0.0, num_points=60)
+    assert mesh.n_points > 0
+
+
 def test_symmetric_airfoil_bounds_match_chord_and_span():
     # NACA 0012, chord 1, span 1: centred on the quarter-chord point,
     # half-thickness 0.06 each side, span centred on z = 0.
