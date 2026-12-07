@@ -32,6 +32,16 @@ def generate_naca_airfoil(naca_str, aoa_deg, chord=1.0, span=1.0, num_points=200
             f"is non-zero, got {naca_str!r}"
         )
 
+    # A zero-thickness label (e.g. "0000") builds a zero-volume "mesh":
+    # the upper and lower surfaces coincide, so the extrusion has no
+    # volume at all. The 2D generator rejects it too — reject it here
+    # like the other degenerate inputs instead.
+    if t == 0:
+        raise ValueError(
+            "NACA thickness must be greater than zero, "
+            f"got {naca_str!r}"
+        )
+
     beta = np.linspace(0, np.pi, num_points)
     x = 0.5 * (1 - np.cos(beta))  
     

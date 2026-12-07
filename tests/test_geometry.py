@@ -66,6 +66,15 @@ def test_cambered_naca_with_zero_position_raises():
     assert mesh.n_points > 0
 
 
+def test_zero_thickness_naca_raises():
+    # Thickness 00 used to build a zero-volume "mesh": the upper and
+    # lower surfaces coincide, so the extrusion has no volume at all.
+    # The 2D generator rejects it too (see test_airfoils.py).
+    for naca_str in ("0000", "2400"):
+        with pytest.raises(ValueError, match="thickness must be greater than zero"):
+            generate_naca_airfoil(naca_str, 0.0)
+
+
 def test_symmetric_airfoil_bounds_match_chord_and_span():
     # NACA 0012, chord 1, span 1: centred on the quarter-chord point,
     # half-thickness 0.06 each side, span centred on z = 0.
