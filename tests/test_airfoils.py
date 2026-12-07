@@ -97,8 +97,7 @@ def test_kfm_nonpositive_thickness_raises():
         generate_kfm(SHAPE, CX, CY, CHORD, 2, thickness_pct=-0.05)
 
 
-def test_nonpositive_chord_raises():
-    # chord=0 used to short-circuit the bounding box and a negative chord
+def test_nonpositive_chord_raises():    # chord=0 used to short-circuit the bounding box and a negative chord
     # to invert it, both silently returning an empty mask — while the 3D
     # generator generate_naca_airfoil already rejects chord <= 0.
     for chord in (0, -80):
@@ -129,3 +128,15 @@ def test_kfm3_has_two_distinct_top_steps():
     # Step heights track the design fractions of the chord (within a pixel).
     assert abs(top_25 - 0.09 * CHORD) <= 1
     assert abs(top_60 - 0.70 * 0.09 * CHORD) <= 1
+
+
+def test_centre_far_off_grid_returns_empty_mask():
+    # When the centre is so far outside the grid that the bounding box
+    # is empty, both generators return an all-False mask instead of
+    # erroring on the empty slice.
+    mask = generate_naca4(SHAPE, -1000, -1000, CHORD, "0012")
+    assert mask.shape == SHAPE
+    assert not mask.any()
+    mask = generate_kfm(SHAPE, -1000, -1000, CHORD, 2)
+    assert mask.shape == SHAPE
+    assert not mask.any()

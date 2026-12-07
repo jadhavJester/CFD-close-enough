@@ -7,6 +7,8 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import numpy as np
 import pytest
 
+import visualizations
+
 pygame = pytest.importorskip("pygame")
 
 from visualizations import add_obstacle_to_surface, field_to_surface
@@ -53,3 +55,10 @@ def test_add_obstacle_paints_masked_cells():
 
 def test_add_obstacle_handles_none_surface():
     assert add_obstacle_to_surface(None, np.zeros((2, 2), dtype=bool)) is None
+
+
+def test_field_to_surface_without_pygame_returns_none(monkeypatch):
+    # The pygame-missing branch: with the import flag off, the converter
+    # returns None instead of touching pygame at all.
+    monkeypatch.setattr(visualizations, "PYGAME_AVAILABLE", False)
+    assert field_to_surface(np.zeros((4, 4))) is None

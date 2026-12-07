@@ -115,6 +115,17 @@ def test_lift_sign_follows_angle_of_attack():
     assert drag_pos > 0 and drag_neg > 0
 
 
+def test_get_pressure_field_tracks_density():
+    # Pressure is proportional to density in LBM (P = rho * cs^2), so
+    # the field is the density field itself, at reset and after stepping.
+    s = make_solver()
+    assert s.get_pressure_field().shape == (s.ny, s.nx)
+    assert np.array_equal(s.get_pressure_field(), s.rho)
+    for _ in range(10):
+        s.step()
+    assert np.array_equal(s.get_pressure_field(), s.rho)
+
+
 def test_no_obstacle_means_no_forces():
     s = make_solver()
     for _ in range(50):
