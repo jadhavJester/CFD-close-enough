@@ -31,6 +31,16 @@ def generate_naca4(shape, cx, cy, chord, naca_string, aoa_deg=0):
             f"is non-zero, got {naca_string!r}"
         )
 
+    # A zero-thickness label (e.g. "0000", "2400") renders as a 1-pixel
+    # line or a 2-pixel sliver, not an airfoil — the same degenerate
+    # input the input box already rejects and the stepping rules clamp
+    # away from. Fail loudly instead.
+    if t == 0:
+        raise ValueError(
+            "NACA thickness must be greater than zero, "
+            f"got {naca_string!r}"
+        )
+
     aoa_rad = np.radians(aoa_deg)
     cos_a = np.cos(-aoa_rad)
     sin_a = np.sin(-aoa_rad)

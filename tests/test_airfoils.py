@@ -64,6 +64,15 @@ def test_cambered_naca_with_zero_position_raises():
     assert mask.sum() > 100
 
 
+def test_zero_thickness_naca_raises():
+    # Thickness 00 used to render as a 1-pixel line ("0000": 81 cells)
+    # or a 2-pixel sliver ("2400") — not an airfoil. The input box
+    # already rejects it and the stepping rules clamp thickness to 1-40.
+    for naca_string in ("0000", "2400"):
+        with pytest.raises(ValueError, match="thickness must be greater than zero"):
+            generate_naca4(SHAPE, CX, CY, CHORD, naca_string)
+
+
 def test_kfm_types_nonempty():
     for kfm_type in (1, 2, 3, 4):
         mask = generate_kfm(SHAPE, CX, CY, CHORD, kfm_type)
