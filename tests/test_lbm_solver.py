@@ -13,8 +13,10 @@ def make_solver():
 def test_invalid_grid_size_raises():
     # A zero-width grid used to die later with a cryptic IndexError inside
     # step(); a negative size with numpy's "negative dimensions" error.
-    for nx, ny in ((0, 20), (40, 0), (-5, 20)):
-        with pytest.raises(ValueError, match="grid size must be positive"):
+    # nx=1 is positive yet still degenerate: step()'s outlet condition
+    # copies column -2, so it used to crash there with an IndexError.
+    for nx, ny in ((0, 20), (40, 0), (-5, 20), (1, 20)):
+        with pytest.raises(ValueError, match="grid size must be at least 2 columns"):
             LBMSolver(nx=nx, ny=ny)
 
 
@@ -22,8 +24,10 @@ def test_tau_must_exceed_half():
     # tau <= 0.5 means zero/negative kinematic viscosity: tau=0.4 blows
     # the density field up to ~1e93 within a few hundred steps, and
     # tau=0 divides by zero in the collision step.
-    for tau in (0.5, 0.4, 0.0, -0.5):
-        with pytest.raises(ValueError, match="tau must be greater than 0.5"):
+    # NaN slips past a plain `tau <= 0.5` comparison and poisons every
+    # field on the first step; inf makes 1/tau == 0, disabling collision.
+    for tau in (0.5, 0.4, 0.0, -0.5, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="tau must be finite and greater than 0.5"):
             LBMSolver(nx=40, ny=20, tau=tau)
     # The default stays valid.
     assert LBMSolver(nx=40, ny=20).tau == 0.55

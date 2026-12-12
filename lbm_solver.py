@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 
 class LBMSolver:
@@ -6,12 +8,20 @@ class LBMSolver:
         # die later with a cryptic IndexError inside step(), and tau <= 0.5
         # means zero or negative kinematic viscosity ((tau - 0.5) / 3),
         # which blows the density field up within a few hundred steps
-        # (tau=0 even divides by zero in the collision step).
-        if nx <= 0 or ny <= 0:
-            raise ValueError(f"grid size must be positive, got nx={nx}, ny={ny}")
-        if tau <= 0.5:
+        # (tau=0 even divides by zero in the collision step). nx=1 slips
+        # past the positivity check but step()'s outlet condition copies
+        # column -2, which does not exist on a one-column grid; a NaN tau
+        # slips past the comparison (NaN comparisons are False) and
+        # poisons every field on the first step, and tau=inf disables
+        # collision entirely (1/tau == 0).
+        if nx < 2 or ny <= 0:
             raise ValueError(
-                f"tau must be greater than 0.5 for a stable LBM viscosity, got {tau}"
+                f"grid size must be at least 2 columns by 1 row, got nx={nx}, ny={ny}"
+            )
+        if not math.isfinite(tau) or tau <= 0.5:
+            raise ValueError(
+                f"tau must be finite and greater than 0.5 for a stable "
+                f"LBM viscosity, got {tau}"
             )
         self.nx = nx
         self.ny = ny
