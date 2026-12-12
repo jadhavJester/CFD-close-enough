@@ -62,3 +62,28 @@ def test_field_to_surface_without_pygame_returns_none(monkeypatch):
     # returns None instead of touching pygame at all.
     monkeypatch.setattr(visualizations, "PYGAME_AVAILABLE", False)
     assert field_to_surface(np.zeros((4, 4))) is None
+
+
+def test_field_to_surface_rejects_invalid_field_and_range():
+    # Empty/1D fields used to die inside numpy with cryptic errors, a
+    # NaN field cast to garbage pixels, and an inverted range silently
+    # clipped everything to the low end of the colormap.
+    with pytest.raises(ValueError, match="non-empty 2D"):
+        field_to_surface(np.zeros((0, 0)))
+    with pytest.raises(ValueError, match="non-empty 2D"):
+        field_to_surface(np.zeros(10))
+    with pytest.raises(ValueError, match="only finite"):
+        field_to_surface(np.full((4, 4), np.nan))
+    with pytest.raises(ValueError, match="vmin must be finite"):
+        field_to_surface(np.zeros((4, 4)), vmin=1.0, vmax=0.0)
+    with pytest.raises(ValueError, match="vmin must be finite"):
+        field_to_surface(np.zeros((4, 4)), vmin=0.0, vmax=float("inf"))
+
+
+def test_add_obstacle_rejects_mismatched_mask():
+    surf = field_to_surface(np.zeros((10, 20)))  # (ny, nx) -> 20x10 surface
+    with pytest.raises(ValueError, match="does not match surface size"):
+        add_obstacle_to_surface(surf, np.zeros((5, 5), dtype=bool))
+    # The transposed shape is wrong too: mask must be (ny, nx).
+    with pytest.raises(ValueError, match="does not match surface size"):
+        add_obstacle_to_surface(surf, np.zeros((20, 10), dtype=bool))

@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 try:
     import pygame
@@ -14,11 +16,25 @@ def field_to_surface(field, vmin=None, vmax=None, cmap='jet'):
     if not PYGAME_AVAILABLE:
         return None
 
+    # Reject fields that cannot be a heatmap up front: an empty field
+    # died in field.min(), a 1D field in the axis transpose, and NaN/inf
+    # values cast to uint8 with a RuntimeWarning and garbage pixels.
+    field = np.asarray(field, dtype=float)
+    if field.ndim != 2 or field.size == 0:
+        raise ValueError(f"field must be a non-empty 2D array, got shape {field.shape}")
+    if not np.isfinite(field).all():
+        raise ValueError("field must contain only finite values")
+
     if vmin is None:
         vmin = field.min()
     if vmax is None:
         vmax = field.max()
         
+    # An inverted or non-finite range silently clipped every pixel to
+    # the low end of the colormap instead of showing the field.
+    if not (math.isfinite(vmin) and math.isfinite(vmax)) or vmin > vmax:
+        raise ValueError(f"vmin must be finite and <= vmax, got vmin={vmin}, vmax={vmax}")
+
     range_val = vmax - vmin
     if range_val == 0:
         range_val = 1.0
@@ -56,9 +72,20 @@ def add_obstacle_to_surface(surface, obstacle_mask, color=(100, 100, 100)):
     Overlays the obstacle onto the PyGame surface.
     obstacle_mask is (ny, nx), True where obstacle exists.
     """
-    if surface is None:
-        return
-        
+    if surface is None or not PYGAME_AVAILABLE:
+        return None
+
+    # A mask that does not match the surface used to fail with a
+    # cryptic boolean-index error; the mask is (ny, nx) while the
+    # surface size is (width, height) == (nx, ny).
+    obstacle_mask = np.asarray(obstacle_mask, dtype=bool)
+    width, height = surface.get_size()
+    if obstacle_mask.shape != (height, width):
+        raise ValueError(
+            f"obstacle mask shape {obstacle_mask.shape} does not match "
+            f"surface size {(width, height)}"
+        )
+
     # getting pixel data and setting the obstacle mask
     pixel_array = pygame.surfarray.pixels3d(surface)
     # Pygame array is (nx, ny, 3), obstacle is (ny, nx). We transpose mask.
