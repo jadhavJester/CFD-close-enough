@@ -53,7 +53,11 @@ class LBMSolver:
 
     def set_obstacle(self, obstacle_mask):
         """Update the boolean mask of solid boundaries"""
-        obstacle_mask = np.asarray(obstacle_mask, dtype=bool)
+        # Copy, don't alias: main.py passes its own obstacle array and
+        # mutates it while drawing, and np.asarray on a bool array
+        # returns the same object — the solver's mask would change
+        # behind its back, with the new cells' velocity never zeroed.
+        obstacle_mask = np.array(obstacle_mask, dtype=bool, copy=True)
         if obstacle_mask.shape != (self.ny, self.nx):
             raise ValueError(
                 f"obstacle mask shape {obstacle_mask.shape} does not match "
@@ -162,5 +166,8 @@ class LBMSolver:
         return np.sqrt(self.ux**2 + self.uy**2)
         
     def get_pressure_field(self):
-        # Pressure is proportional to density in LBM: P = rho * (cs^2)
-        return self.rho
+        # Pressure is proportional to density in LBM: P = rho * (cs^2).
+        # Return a copy like get_velocity_field does: handing out
+        # self.rho itself lets a caller corrupt the solver's density
+        # by writing into the returned array.
+        return self.rho.copy()

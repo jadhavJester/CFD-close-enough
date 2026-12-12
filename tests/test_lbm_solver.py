@@ -148,3 +148,19 @@ def test_set_obstacle_rejects_wrong_shape():
     s.set_obstacle(np.zeros((s.ny, s.nx), dtype=bool))
     s.step()
     assert np.isfinite(s.rho).all()
+
+
+def test_solver_state_does_not_alias_caller_arrays():
+    # set_obstacle used np.asarray, which returns a bool array unchanged:
+    # mutating the caller's mask afterwards changed the solver's obstacle
+    # without zeroing the new cells' velocity. Likewise
+    # get_pressure_field handed out self.rho itself.
+    s = make_solver()
+    mask = np.zeros((s.ny, s.nx), dtype=bool)
+    s.set_obstacle(mask)
+    mask[5, 5] = True
+    assert not s.obstacle[5, 5]
+
+    pressure = s.get_pressure_field()
+    pressure[0, 0] = 999.0
+    assert s.rho[0, 0] != 999.0
