@@ -109,3 +109,13 @@ def test_angle_of_attack_preserves_volume():
     _, _, ymin, ymax, _, _ = pitched.bounds
     assert ymin < 0 < ymax
     assert abs(ymin) != pytest.approx(abs(ymax), rel=1e-2)
+
+
+def test_nonfinite_geometry_inputs_raise():
+    for bad in (float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="chord must be positive and finite"):
+            generate_naca_airfoil("0012", 0.0, chord=bad)
+        with pytest.raises(ValueError, match="span must be positive and finite"):
+            generate_naca_airfoil("0012", 0.0, span=bad)
+        with pytest.raises(ValueError, match="aoa_deg must be finite"):
+            generate_naca_airfoil("0012", bad)

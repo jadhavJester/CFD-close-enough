@@ -1,3 +1,5 @@
+import math
+
 import numpy as np # type: ignore
 import pyvista as pv # type: ignore
 
@@ -13,10 +15,16 @@ def generate_naca_airfoil(naca_str, aoa_deg, chord=1.0, span=1.0, num_points=200
     # chord, a silently inverted one) plus VTK errors on stderr.
     if num_points < 3:
         raise ValueError("num_points must be at least 3 to form a closed airfoil outline")
-    if chord <= 0:
-        raise ValueError("chord must be positive")
-    if span <= 0:
-        raise ValueError("span must be positive")
+    # Non-finite values slip past positivity checks: a NaN/inf chord
+    # came back as a zero-volume mesh with inverted bounds, and a
+    # NaN/inf span or angle of attack died inside pyvista with a
+    # cryptic "matrix must have finite values" error.
+    if not math.isfinite(chord) or chord <= 0:
+        raise ValueError("chord must be positive and finite")
+    if not math.isfinite(span) or span <= 0:
+        raise ValueError("span must be positive and finite")
+    if not math.isfinite(aoa_deg):
+        raise ValueError("aoa_deg must be finite")
 
     m = int(naca_str[0]) / 100.0
     p = int(naca_str[1]) / 10.0
