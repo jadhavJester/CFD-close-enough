@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 
 def generate_naca4(shape, cx, cy, chord, naca_string, aoa_deg=0):
@@ -8,8 +10,13 @@ def generate_naca4(shape, cx, cy, chord, naca_string, aoa_deg=0):
     # (chord=0 short-circuits the bounding box; a negative chord inverts
     # it) — the same silent-degenerate pattern generate_naca_airfoil
     # already rejects. Fail loudly instead.
-    if chord <= 0:
-        raise ValueError(f"chord must be positive, got {chord!r}")
+    if not math.isfinite(chord) or chord <= 0:
+        raise ValueError(f"chord must be positive and finite, got {chord!r}")
+    # A NaN angle of attack used to slip through every comparison and
+    # silently return an empty mask; reject it like the other
+    # degenerate inputs.
+    if not math.isfinite(aoa_deg):
+        raise ValueError(f"aoa_deg must be finite, got {aoa_deg!r}")
 
     ny, nx = shape
     mask = np.zeros((ny, nx), dtype=bool)
@@ -107,10 +114,16 @@ def generate_kfm(shape, cx, cy, chord, kfm_type, thickness_pct=0.09, aoa_deg=0):
     # degenerate sliver or an empty mask. Fail loudly instead.
     if kfm_type not in (1, 2, 3, 4):
         raise ValueError(f"kfm_type must be 1, 2, 3 or 4, got {kfm_type!r}")
-    if thickness_pct <= 0:
-        raise ValueError(f"thickness_pct must be positive, got {thickness_pct!r}")
-    if chord <= 0:
-        raise ValueError(f"chord must be positive, got {chord!r}")
+    # NaN thickness likewise slipped past the positivity check and
+    # silently returned an empty mask.
+    if not math.isfinite(thickness_pct) or thickness_pct <= 0:
+        raise ValueError(
+            f"thickness_pct must be positive and finite, got {thickness_pct!r}"
+        )
+    if not math.isfinite(chord) or chord <= 0:
+        raise ValueError(f"chord must be positive and finite, got {chord!r}")
+    if not math.isfinite(aoa_deg):
+        raise ValueError(f"aoa_deg must be finite, got {aoa_deg!r}")
 
     aoa_rad = np.radians(aoa_deg)
     cos_a = np.cos(-aoa_rad)

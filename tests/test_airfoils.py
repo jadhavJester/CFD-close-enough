@@ -140,3 +140,20 @@ def test_centre_far_off_grid_returns_empty_mask():
     mask = generate_kfm(SHAPE, -1000, -1000, CHORD, 2)
     assert mask.shape == SHAPE
     assert not mask.any()
+
+
+def test_nonfinite_airfoil_inputs_raise():
+    # NaN chord died converting the bounding box to int, inf chord with
+    # an OverflowError, and a NaN angle of attack / KFM thickness
+    # silently returned an empty mask. Reject all of them up front.
+    for bad in (float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="chord must be positive and finite"):
+            generate_naca4(SHAPE, CX, CY, bad, "2412")
+        with pytest.raises(ValueError, match="chord must be positive and finite"):
+            generate_kfm(SHAPE, CX, CY, bad, 2)
+        with pytest.raises(ValueError, match="aoa_deg must be finite"):
+            generate_naca4(SHAPE, CX, CY, CHORD, "2412", aoa_deg=bad)
+        with pytest.raises(ValueError, match="aoa_deg must be finite"):
+            generate_kfm(SHAPE, CX, CY, CHORD, 2, aoa_deg=bad)
+        with pytest.raises(ValueError, match="thickness_pct must be positive and finite"):
+            generate_kfm(SHAPE, CX, CY, CHORD, 2, thickness_pct=bad)
