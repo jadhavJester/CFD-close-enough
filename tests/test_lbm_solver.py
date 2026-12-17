@@ -18,6 +18,13 @@ def test_invalid_grid_size_raises():
     for nx, ny in ((0, 20), (40, 0), (-5, 20), (1, 20)):
         with pytest.raises(ValueError, match="grid size must be at least 2 columns"):
             LBMSolver(nx=nx, ny=ny)
+    # Non-integer dimensions slipped past the comparisons and died
+    # inside np.ones with a cryptic TypeError instead.
+    for nx, ny in ((40.5, 20), (40.0, 20), (40, 20.5), (True, 20), (40, "20")):
+        with pytest.raises(ValueError, match="grid size must be at least 2 columns"):
+            LBMSolver(nx=nx, ny=ny)
+    # NumPy integers are still accepted as sizes.
+    assert LBMSolver(nx=np.int64(40), ny=np.int64(20)).nx == 40
 
 
 def test_tau_must_exceed_half():

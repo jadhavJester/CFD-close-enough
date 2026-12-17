@@ -1,4 +1,5 @@
 import math
+from numbers import Integral
 
 import numpy as np
 
@@ -13,11 +14,18 @@ class LBMSolver:
         # column -2, which does not exist on a one-column grid; a NaN tau
         # slips past the comparison (NaN comparisons are False) and
         # poisons every field on the first step, and tau=inf disables
-        # collision entirely (1/tau == 0).
-        if nx < 2 or ny <= 0:
+        # collision entirely (1/tau == 0). Non-integer dimensions
+        # (nx=40.5, even nx=40.0) slipped past the comparisons and died
+        # inside np.ones with a cryptic TypeError; bools are not sizes.
+        if (
+            isinstance(nx, bool) or isinstance(ny, bool)
+            or not isinstance(nx, Integral) or not isinstance(ny, Integral)
+            or nx < 2 or ny <= 0
+        ):
             raise ValueError(
                 f"grid size must be at least 2 columns by 1 row, got nx={nx}, ny={ny}"
             )
+        nx, ny = int(nx), int(ny)
         if not math.isfinite(tau) or tau <= 0.5:
             raise ValueError(
                 f"tau must be finite and greater than 0.5 for a stable "
