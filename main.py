@@ -135,7 +135,7 @@ def run():
                         user_text = ''
                     elif event.key == pygame.K_BACKSPACE:
                         user_text = user_text[:-1]
-                    elif event.unicode.isdigit() and len(user_text) < 4:
+                    elif event.unicode.isascii() and event.unicode.isdigit() and len(user_text) < 4:
                         user_text += event.unicode
                 else:
                     if event.key == pygame.K_r:

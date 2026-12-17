@@ -81,6 +81,14 @@ def test_is_valid_typed_naca():
     # from the event loop.
     assert not is_valid_typed_naca("4012")
     assert not is_valid_typed_naca("9012")
+    # Thickness above the supported 40 (the stepping clamp) is rejected
+    # too: "2499" rendered a near-circular blob instead of an airfoil.
+    assert is_valid_typed_naca("2440")
+    assert not is_valid_typed_naca("2441")
+    assert not is_valid_typed_naca("2499")
+    # Non-ASCII "digits" pass str.isdigit() but crash int(); the check
+    # must reject them instead of raising from the event loop.
+    assert not is_valid_typed_naca("24²2")
     # Wrong length / non-digits are rejected like before.
     assert not is_valid_typed_naca("012")
     assert not is_valid_typed_naca("24122")
