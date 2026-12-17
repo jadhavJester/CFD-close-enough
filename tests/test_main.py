@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("pygame")
 
-from main import brush_cells, preset_airfoil_for_key
+from main import brush_cells, inlet_velocity, preset_airfoil_for_key
 
 
 def test_naca_presets_unchanged():
@@ -42,6 +42,16 @@ def test_brush_cells_form_a_symmetric_disc():
     assert sorted({j for _, j in cells}) == list(range(7, 14))
     assert (13, 10) in cells and (10, 13) in cells
     assert len(cells) == 29
+
+
+def test_inlet_velocity_scaling_and_caps():
+    # Default app speeds (20 wind + 100 aircraft) map to 0.12; the
+    # apply_airfoil ordering relies on this being set before reset()
+    # so the initial field matches the inlet column.
+    assert inlet_velocity(120.0) == pytest.approx(0.12)
+    assert inlet_velocity(150.0) == pytest.approx(0.15)
+    assert inlet_velocity(0.0) == 0.01       # floor
+    assert inlet_velocity(10_000.0) == 0.25  # stability cap
 
 
 def test_brush_cells_clip_to_grid_edges():

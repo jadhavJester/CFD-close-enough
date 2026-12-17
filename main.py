@@ -30,6 +30,15 @@ def preset_airfoil_for_key(key):
     return PRESET_AIRFOILS.get(key)
 
 
+def inlet_velocity(total_speed):
+    """Dimensionless LBM inlet velocity for a wind+aircraft speed (m/s).
+
+    Scaled so 150 m/s maps to 0.15 lattice units, floored/capped to
+    keep the solver stable.
+    """
+    return max(0.01, min(0.15 * (total_speed / 150.0), 0.25))
+
+
 def brush_cells(gy, gx, ny, nx, brush_size=3):
     """Grid cells covered by the circular draw/erase brush at (gy, gx).
 
@@ -86,13 +95,14 @@ def run():
             mask = generate_kfm((ny, nx), nx//4, ny//2, 80, kfm_type, 0.09, aoa)
 
         obstacle[:] = mask
+        # Set the inlet speed BEFORE reset(): reset() initialises the
+        # whole velocity field from solver.v_in, so assigning it after
+        # (as before) left the field at the old speed with only the
+        # inlet column at the new one — e.g. the app started with a
+        # 0.10 field feeding a 0.12 inlet.
+        solver.v_in = inlet_velocity(wind_speed + aircraft_speed)
         solver.reset()
         solver.set_obstacle(obstacle)
-
-        # update inlet speed based on total requested speed (cap dimensionless speed for LBM stability)
-        total_speed = wind_speed + aircraft_speed
-        safe_v_in = 0.15 * (total_speed / 150.0)
-        solver.v_in = max(0.01, min(safe_v_in, 0.25))
 
     apply_airfoil()
     
