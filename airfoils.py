@@ -1,6 +1,37 @@
 import math
+from numbers import Integral, Real
 
 import numpy as np
+
+
+def _validate_shape_and_centre(shape, cx, cy):
+    """Return (ny, nx) for a usable grid shape and finite centre.
+
+    A negative shape died inside np.zeros, a float shape with a cryptic
+    TypeError, a zero dimension silently returned an empty mask, and a
+    NaN/inf centre died converting the bounding box to int (ValueError
+    / OverflowError). Reject all of them up front with a clear message.
+    A finite centre far off-grid is still allowed: it returns an empty
+    mask, as before.
+    """
+    try:
+        ny, nx = shape
+    except (TypeError, ValueError):
+        raise ValueError(f"shape must be a (ny, nx) pair, got {shape!r}") from None
+    if (
+        isinstance(ny, bool) or isinstance(nx, bool)
+        or not isinstance(ny, Integral) or not isinstance(nx, Integral)
+        or ny <= 0 or nx <= 0
+    ):
+        raise ValueError(
+            f"shape dimensions must be positive integers, got {shape!r}"
+        )
+    for name, value in (("cx", cx), ("cy", cy)):
+        if isinstance(value, bool) or not isinstance(value, Real) \
+                or not math.isfinite(value):
+            raise ValueError(f"{name} must be finite, got {value!r}")
+    return int(ny), int(nx)
+
 
 def generate_naca4(shape, cx, cy, chord, naca_string, aoa_deg=0):
     """
@@ -18,9 +49,9 @@ def generate_naca4(shape, cx, cy, chord, naca_string, aoa_deg=0):
     if not math.isfinite(aoa_deg):
         raise ValueError(f"aoa_deg must be finite, got {aoa_deg!r}")
 
-    ny, nx = shape
+    ny, nx = _validate_shape_and_centre(shape, cx, cy)
     mask = np.zeros((ny, nx), dtype=bool)
-    
+
     if len(naca_string) != 4 or not naca_string.isdigit():
         return mask
         
@@ -106,7 +137,7 @@ def generate_kfm(shape, cx, cy, chord, kfm_type, thickness_pct=0.09, aoa_deg=0):
     """
     Generates a boolean mask for stepped Kline-Fogleman airfoils.
     """
-    ny, nx = shape
+    ny, nx = _validate_shape_and_centre(shape, cx, cy)
     mask = np.zeros((ny, nx), dtype=bool)
 
     # An unknown type used to fall through every step branch and silently

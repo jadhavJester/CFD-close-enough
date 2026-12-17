@@ -157,3 +157,21 @@ def test_nonfinite_airfoil_inputs_raise():
             generate_kfm(SHAPE, CX, CY, CHORD, 2, aoa_deg=bad)
         with pytest.raises(ValueError, match="thickness_pct must be positive and finite"):
             generate_kfm(SHAPE, CX, CY, CHORD, 2, thickness_pct=bad)
+
+
+def test_invalid_shape_and_centre_raise():
+    # A negative shape died inside np.zeros, a float shape with a cryptic
+    # TypeError, a zero dimension silently returned an empty mask, and a
+    # NaN/inf centre died converting the bounding box to int.
+    for bad_shape in ((0, 200), (100, 0), (-5, 200), (100.5, 200), (100,), None):
+        with pytest.raises(ValueError, match="shape"):
+            generate_naca4(bad_shape, CX, CY, CHORD, "2412")
+        with pytest.raises(ValueError, match="shape"):
+            generate_kfm(bad_shape, CX, CY, CHORD, 2)
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="cx must be finite"):
+            generate_naca4(SHAPE, bad, CY, CHORD, "2412")
+        with pytest.raises(ValueError, match="cy must be finite"):
+            generate_kfm(SHAPE, CX, bad, CHORD, 2)
+    # A finite centre far off-grid still returns an empty mask.
+    assert not generate_naca4(SHAPE, -1000, CY, CHORD, "2412").any()
