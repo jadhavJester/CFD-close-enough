@@ -30,6 +30,22 @@ def preset_airfoil_for_key(key):
     return PRESET_AIRFOILS.get(key)
 
 
+def brush_cells(gy, gx, ny, nx, brush_size=3):
+    """Grid cells covered by the circular draw/erase brush at (gy, gx).
+
+    The brush range used to stop at gy + brush_size / gx + brush_size
+    (exclusive), so the bottom row and right column of the disc were
+    never painted and the brush was lopsided. The full disc, clipped
+    to the grid, is returned here.
+    """
+    return [
+        (i, j)
+        for i in range(max(0, gy - brush_size), min(ny, gy + brush_size + 1))
+        for j in range(max(0, gx - brush_size), min(nx, gx + brush_size + 1))
+        if (i - gy) ** 2 + (j - gx) ** 2 <= brush_size ** 2
+    ]
+
+
 def run():
     pygame.init()
     
@@ -83,10 +99,18 @@ def run():
     clock = pygame.time.Clock()
     running = True
     
-    sim_steps_per_frame = 10 
+    sim_steps_per_frame = 10
     drawing = False
     erasing = False
     brush_size = 3
+
+    def paint_at(pos, value):
+        gx = int(pos[0] / scale)
+        gy = int(pos[1] / scale)
+        if 0 <= gx < nx and 0 <= gy < ny:
+            for i, j in brush_cells(gy, gx, ny, nx, brush_size):
+                obstacle[i, j] = value
+            solver.set_obstacle(obstacle)
     
     while running:
         for event in pygame.event.get():
@@ -100,8 +124,13 @@ def run():
                     else:
                         input_active = False
                         drawing = True
+                        # Paint on the click itself: previously only
+                        # mouse motion painted, so a plain click (no
+                        # drag) drew nothing at all.
+                        paint_at(event.pos, True)
                 elif event.button == 3:
                     erasing = True
+                    paint_at(event.pos, False)
                     
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
@@ -111,16 +140,7 @@ def run():
                     
             elif event.type == pygame.MOUSEMOTION:
                 if drawing or erasing:
-                    mx, my = pygame.mouse.get_pos()
-                    gx = int(mx / scale)
-                    gy = int(my / scale)
-                    
-                    if 0 <= gx < nx and 0 <= gy < ny:
-                        for i in range(max(0, gy - brush_size), min(ny, gy + brush_size)):
-                            for j in range(max(0, gx - brush_size), min(nx, gx + brush_size)):
-                                if (i - gy)**2 + (j - gx)**2 <= brush_size**2:
-                                    obstacle[i, j] = drawing
-                        solver.set_obstacle(obstacle)
+                    paint_at(pygame.mouse.get_pos(), drawing)
                         
             elif event.type == pygame.KEYDOWN:
                 if input_active:
