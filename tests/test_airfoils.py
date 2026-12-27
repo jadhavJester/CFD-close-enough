@@ -36,6 +36,13 @@ def test_invalid_naca_string_returns_empty_mask():
     assert not mask.any()
     mask = generate_naca4(SHAPE, CX, CY, CHORD, "abcd")
     assert not mask.any()
+    # "²".isdigit() is True but int("²") raises; non-string labels died
+    # in len(). Both are invalid labels, not crashes.
+    mask = generate_naca4(SHAPE, CX, CY, CHORD, "²412")
+    assert not mask.any()
+    for bad_label in (None, 2412):
+        mask = generate_naca4(SHAPE, CX, CY, CHORD, bad_label)
+        assert not mask.any()
 
 
 def test_thicker_airfoil_covers_more_cells():

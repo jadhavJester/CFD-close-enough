@@ -52,7 +52,15 @@ def generate_naca4(shape, cx, cy, chord, naca_string, aoa_deg=0):
     ny, nx = _validate_shape_and_centre(shape, cx, cy)
     mask = np.zeros((ny, nx), dtype=bool)
 
-    if len(naca_string) != 4 or not naca_string.isdigit():
+    # Invalid labels return an empty mask (see tests), but a non-string
+    # label died in len() and a non-ASCII digit like "²" passes
+    # str.isdigit() yet crashes int() below — the same trap the typed
+    # input box already guards against. Treat both as invalid labels.
+    if (
+        not isinstance(naca_string, str)
+        or len(naca_string) != 4
+        or not (naca_string.isascii() and naca_string.isdigit())
+    ):
         return mask
         
     m = int(naca_string[0]) / 100.0
