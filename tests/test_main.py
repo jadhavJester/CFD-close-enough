@@ -64,3 +64,12 @@ def test_brush_cells_clip_to_grid_edges():
     assert cells
     assert all(0 <= i < 120 and 0 <= j < 300 for i, j in cells)
     assert (0, 3) in cells and (3, 0) in cells
+
+
+def test_brush_cells_rejects_invalid_size():
+    # A negative size silently painted nothing; a float size died in
+    # range() with a cryptic TypeError. Size 0 is one cell.
+    assert brush_cells(5, 5, 120, 300, brush_size=0) == [(5, 5)]
+    for bad_size in (-1, 2.5, True):
+        with pytest.raises(ValueError, match="brush_size must be"):
+            brush_cells(5, 5, 120, 300, brush_size=bad_size)

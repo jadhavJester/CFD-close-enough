@@ -1,5 +1,7 @@
 import math
 import sys
+from numbers import Integral
+
 import numpy as np
 try:
     import pygame
@@ -54,6 +56,17 @@ def brush_cells(gy, gx, ny, nx, brush_size=3):
     never painted and the brush was lopsided. The full disc, clipped
     to the grid, is returned here.
     """
+    # A negative brush size silently painted nothing at all, and a
+    # float size died inside range() with a cryptic TypeError. A size
+    # of 0 is a valid single-cell brush; bools are not sizes.
+    if (
+        isinstance(brush_size, bool)
+        or not isinstance(brush_size, Integral)
+        or brush_size < 0
+    ):
+        raise ValueError(
+            f"brush_size must be a non-negative integer, got {brush_size!r}"
+        )
     return [
         (i, j)
         for i in range(max(0, gy - brush_size), min(ny, gy + brush_size + 1))
