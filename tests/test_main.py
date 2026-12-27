@@ -52,6 +52,11 @@ def test_inlet_velocity_scaling_and_caps():
     assert inlet_velocity(150.0) == pytest.approx(0.15)
     assert inlet_velocity(0.0) == 0.01       # floor
     assert inlet_velocity(10_000.0) == 0.25  # stability cap
+    # NaN used to slip through min/max and silently return the floor;
+    # inf silently hit the cap. Both are broken callers, not speeds.
+    for bad_speed in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="total_speed must be finite"):
+            inlet_velocity(bad_speed)
 
 
 def test_brush_cells_clip_to_grid_edges():

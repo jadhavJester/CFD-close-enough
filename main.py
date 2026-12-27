@@ -1,3 +1,4 @@
+import math
 import sys
 import numpy as np
 try:
@@ -36,6 +37,12 @@ def inlet_velocity(total_speed):
     Scaled so 150 m/s maps to 0.15 lattice units, floored/capped to
     keep the solver stable.
     """
+    # A NaN speed slipped through min/max (NaN comparisons are False)
+    # and silently came out as the 0.01 floor; an infinite speed
+    # silently hit the cap. Both mask a broken caller — fail loudly,
+    # like the solver's own input validation.
+    if not math.isfinite(total_speed):
+        raise ValueError(f"total_speed must be finite, got {total_speed!r}")
     return max(0.01, min(0.15 * (total_speed / 150.0), 0.25))
 
 
