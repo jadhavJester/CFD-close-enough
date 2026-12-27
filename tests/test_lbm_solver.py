@@ -60,6 +60,27 @@ def test_equilibrium_sums_to_rho():
     assert np.allclose(feq.sum(axis=2), rho, atol=1e-10)
 
 
+def test_equilibrium_rejects_mismatched_shapes():
+    # A (1, nx) row used to broadcast silently into a full-grid
+    # equilibrium; scalars/lists/mismatched fields died with cryptic
+    # IndexError/AttributeError/broadcast errors.
+    s = make_solver()
+    row = np.ones((1, s.nx))
+    with pytest.raises(ValueError, match="must match the solver grid"):
+        s.equilibrium(row, np.zeros_like(row), np.zeros_like(row))
+    with pytest.raises(ValueError, match="same shape"):
+        s.equilibrium(
+            np.ones((s.ny, s.nx)), np.zeros((s.ny, s.nx - 1)),
+            np.zeros((s.ny, s.nx)),
+        )
+    with pytest.raises(ValueError, match="1D .* or 2D"):
+        s.equilibrium(1.0, 0.1, 0.0)
+    # 1D masked/inlet fields of any length still work, lists included.
+    feq = s.equilibrium([1.0, 1.0], [0.1, 0.1], [0.0, 0.0])
+    assert feq.shape == (2, s.NL)
+    assert np.allclose(feq.sum(axis=1), 1.0, atol=1e-10)
+
+
 def test_reset_state():
     s = make_solver()
     assert s.rho.shape == (s.ny, s.nx)

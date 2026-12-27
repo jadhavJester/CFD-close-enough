@@ -81,6 +81,30 @@ class LBMSolver:
 
     def equilibrium(self, rho, ux, uy):
         """Calculate the equilibrium distribution function"""
+        # Validate shapes up front: a scalar died with a cryptic
+        # IndexError, a list with AttributeError, mismatched fields
+        # with a broadcast error — and worst, a (1, nx) row silently
+        # broadcast into a full (ny, nx, NL) equilibrium, filling
+        # every row with the same density. Full fields must match the
+        # grid exactly; masked/inlet fields are 1D of any length.
+        rho = np.asarray(rho, dtype=float)
+        ux = np.asarray(ux, dtype=float)
+        uy = np.asarray(uy, dtype=float)
+        if rho.shape != ux.shape or rho.shape != uy.shape:
+            raise ValueError(
+                f"rho, ux and uy must have the same shape, got "
+                f"{rho.shape}, {ux.shape} and {uy.shape}"
+            )
+        if rho.ndim == 2 and rho.shape != (self.ny, self.nx):
+            raise ValueError(
+                f"2D fields must match the solver grid {(self.ny, self.nx)}, "
+                f"got {rho.shape}"
+            )
+        if rho.ndim not in (1, 2):
+            raise ValueError(
+                f"fields must be 1D (masked/inlet) or 2D (full grid), "
+                f"got shape {rho.shape}"
+            )
         # Support both full fields and masked 1D fields
         if rho.ndim == 2:
             Feq = np.zeros((self.ny, self.nx, self.NL))
