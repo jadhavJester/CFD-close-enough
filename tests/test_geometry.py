@@ -27,6 +27,11 @@ def test_non_digit_naca_string_raises():
         generate_naca_airfoil("00a2", 0.0)
     with pytest.raises(ValueError, match="exactly 4 digits"):
         generate_naca_airfoil("abcd", 0.0)
+    # "²".isdigit() is True but int("²") raises; non-string labels died
+    # in len(). Both get the clear message now.
+    for bad_label in ("²412", None, 2412):
+        with pytest.raises(ValueError, match="exactly 4 digits"):
+            generate_naca_airfoil(bad_label, 0.0)
 
 
 def test_too_few_points_raises():
@@ -38,6 +43,11 @@ def test_too_few_points_raises():
     # The boundary itself is still a real (if coarse) closed outline.
     mesh = generate_naca_airfoil("0012", 0.0, num_points=3)
     assert mesh.volume > 0
+    # Non-integer counts died inside np.linspace with a cryptic
+    # TypeError; reject them with the same clear message.
+    for num_points in (200.0, "200", True):
+        with pytest.raises(ValueError, match="num_points must be an integer"):
+            generate_naca_airfoil("0012", 0.0, num_points=num_points)
 
 
 def test_nonpositive_chord_or_span_raises():

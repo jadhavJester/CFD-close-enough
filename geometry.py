@@ -1,4 +1,5 @@
 import math
+from numbers import Integral
 
 import numpy as np # type: ignore
 import pyvista as pv # type: ignore
@@ -7,12 +8,25 @@ def generate_naca_airfoil(naca_str, aoa_deg, chord=1.0, span=1.0, num_points=200
     """
     Generates a 3D extruded PyVista mesh of a NACA 4-digit airfoil.
     """
-    if len(naca_str) != 4 or not naca_str.isdigit():
+    # A non-string label died in len(), and a non-ASCII digit like "²"
+    # passes str.isdigit() yet crashes int() below.
+    if (
+        not isinstance(naca_str, str)
+        or len(naca_str) != 4
+        or not (naca_str.isascii() and naca_str.isdigit())
+    ):
         raise ValueError("NACA string must be exactly 4 digits")
 
     # Reject degenerate inputs up front: without this they slip through to
     # pyvista and come back as a zero-volume "mesh" (or, for a negative
     # chord, a silently inverted one) plus VTK errors on stderr.
+    # A non-integer num_points (200.0, "200") slipped past the comparison
+    # and died inside np.linspace with a cryptic TypeError; bools are
+    # not counts.
+    if isinstance(num_points, bool) or not isinstance(num_points, Integral):
+        raise ValueError(
+            f"num_points must be an integer of at least 3, got {num_points!r}"
+        )
     if num_points < 3:
         raise ValueError("num_points must be at least 3 to form a closed airfoil outline")
     # Non-finite values slip past positivity checks: a NaN/inf chord
