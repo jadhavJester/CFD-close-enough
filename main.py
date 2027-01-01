@@ -67,6 +67,18 @@ def brush_cells(gy, gx, ny, nx, brush_size=3):
         raise ValueError(
             f"brush_size must be a non-negative integer, got {brush_size!r}"
         )
+    # The centre and grid size had no such guard: a float centre died
+    # inside range() with a cryptic TypeError, a bool centre silently
+    # painted around row/column 1, and a non-positive grid size
+    # silently painted nothing. An off-grid centre is still allowed —
+    # the disc is clipped to the grid.
+    for name, value in (("gy", gy), ("gx", gx), ("ny", ny), ("nx", nx)):
+        if isinstance(value, bool) or not isinstance(value, Integral):
+            raise ValueError(f"{name} must be an integer, got {value!r}")
+    if ny <= 0 or nx <= 0:
+        raise ValueError(
+            f"grid size must be positive, got ny={ny}, nx={nx}"
+        )
     return [
         (i, j)
         for i in range(max(0, gy - brush_size), min(ny, gy + brush_size + 1))

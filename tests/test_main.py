@@ -73,3 +73,18 @@ def test_brush_cells_rejects_invalid_size():
     for bad_size in (-1, 2.5, True):
         with pytest.raises(ValueError, match="brush_size must be"):
             brush_cells(5, 5, 120, 300, brush_size=bad_size)
+
+
+def test_brush_cells_rejects_invalid_centre_and_grid():
+    # A float centre died inside range() with a cryptic TypeError, a
+    # bool centre silently painted around row/column 1, and a
+    # non-positive grid size silently painted nothing.
+    for bad_centre in ((5.5, 5), (5, 5.5), (True, 5), (5, False)):
+        with pytest.raises(ValueError, match="must be an integer"):
+            brush_cells(*bad_centre, 120, 300)
+    for bad_grid in ((0, 300), (120, 0), (-120, 300), (120, -300)):
+        with pytest.raises(ValueError, match="grid size must be positive"):
+            brush_cells(5, 5, *bad_grid)
+    # An off-grid centre still clips to the grid instead of raising.
+    cells = brush_cells(-2, 305, 120, 300, brush_size=3)
+    assert all(0 <= i < 120 and 0 <= j < 300 for i, j in cells)
