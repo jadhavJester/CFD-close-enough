@@ -81,6 +81,29 @@ def test_equilibrium_rejects_mismatched_shapes():
     assert np.allclose(feq.sum(axis=1), 1.0, atol=1e-10)
 
 
+def test_equilibrium_rejects_non_finite_and_complex_fields():
+    # A NaN/inf cell used to propagate into every population, poisoning
+    # the whole field; complex values cast to float with only a
+    # ComplexWarning, silently discarding the imaginary part.
+    s = make_solver()
+    rho = np.ones((s.ny, s.nx))
+    ux = np.full((s.ny, s.nx), 0.1)
+    uy = np.zeros((s.ny, s.nx))
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        poisoned = rho.copy()
+        poisoned[0, 0] = bad
+        with pytest.raises(ValueError, match="rho must contain only finite"):
+            s.equilibrium(poisoned, ux, uy)
+        poisoned = ux.copy()
+        poisoned[0, 0] = bad
+        with pytest.raises(ValueError, match="ux must contain only finite"):
+            s.equilibrium(rho, poisoned, uy)
+    with pytest.raises(ValueError, match="rho must be real"):
+        s.equilibrium(rho.astype(complex), ux, uy)
+    with pytest.raises(ValueError, match="uy must be real"):
+        s.equilibrium(rho, ux, uy.astype(complex))
+
+
 def test_reset_state():
     s = make_solver()
     assert s.rho.shape == (s.ny, s.nx)

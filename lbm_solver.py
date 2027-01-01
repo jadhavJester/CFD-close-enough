@@ -87,9 +87,20 @@ class LBMSolver:
         # broadcast into a full (ny, nx, NL) equilibrium, filling
         # every row with the same density. Full fields must match the
         # grid exactly; masked/inlet fields are 1D of any length.
+        # Complex fields cast to float with only a ComplexWarning,
+        # silently discarding the imaginary part; reject them before
+        # the cast. Non-finite values are checked after it below.
+        for name, field in (("rho", rho), ("ux", ux), ("uy", uy)):
+            if np.iscomplexobj(field):
+                raise ValueError(f"{name} must be real, got complex values")
         rho = np.asarray(rho, dtype=float)
         ux = np.asarray(ux, dtype=float)
         uy = np.asarray(uy, dtype=float)
+        # A NaN/inf density or velocity used to propagate silently into
+        # every population, poisoning the whole field from one cell.
+        for name, field in (("rho", rho), ("ux", ux), ("uy", uy)):
+            if not np.isfinite(field).all():
+                raise ValueError(f"{name} must contain only finite values")
         if rho.shape != ux.shape or rho.shape != uy.shape:
             raise ValueError(
                 f"rho, ux and uy must have the same shape, got "
