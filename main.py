@@ -1,6 +1,6 @@
 import math
 import sys
-from numbers import Integral
+from numbers import Integral, Real
 
 import numpy as np
 try:
@@ -42,9 +42,20 @@ def inlet_velocity(total_speed):
     # A NaN speed slipped through min/max (NaN comparisons are False)
     # and silently came out as the 0.01 floor; an infinite speed
     # silently hit the cap. Both mask a broken caller — fail loudly,
-    # like the solver's own input validation.
+    # like the solver's own input validation. A negative speed is the
+    # same kind of broken caller (wind + aircraft speed is a magnitude)
+    # and likewise silently floored; a bool or string died in
+    # math.isfinite with a cryptic TypeError or read as 1 m/s.
+    if isinstance(total_speed, bool) or not isinstance(total_speed, Real):
+        raise ValueError(
+            f"total_speed must be a real number, got {total_speed!r}"
+        )
     if not math.isfinite(total_speed):
         raise ValueError(f"total_speed must be finite, got {total_speed!r}")
+    if total_speed < 0:
+        raise ValueError(
+            f"total_speed must not be negative, got {total_speed!r}"
+        )
     return max(0.01, min(0.15 * (total_speed / 150.0), 0.25))
 
 

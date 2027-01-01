@@ -57,6 +57,14 @@ def test_inlet_velocity_scaling_and_caps():
     for bad_speed in (float("nan"), float("inf"), float("-inf")):
         with pytest.raises(ValueError, match="total_speed must be finite"):
             inlet_velocity(bad_speed)
+    # A negative speed is a broken caller too (wind + aircraft speed is
+    # a magnitude) and used to silently return the floor; a bool read
+    # as 1 m/s and a string died in math.isfinite with a TypeError.
+    with pytest.raises(ValueError, match="total_speed must not be negative"):
+        inlet_velocity(-500.0)
+    for bad_speed in (True, "120", None):
+        with pytest.raises(ValueError, match="total_speed must be a real"):
+            inlet_velocity(bad_speed)
 
 
 def test_brush_cells_clip_to_grid_edges():
