@@ -14,11 +14,19 @@ def parse_naca(airfoil_str):
     Returns ``None`` when the label is not a valid 4-digit NACA string
     (e.g. a KFM preset), so callers can leave other labels untouched.
     """
-    if airfoil_str.startswith("NACA") and len(airfoil_str) == 8:
-        try:
-            return int(airfoil_str[4]), int(airfoil_str[5]), int(airfoil_str[6:8])
-        except ValueError:
-            return None
+    # Only ASCII digits count: int() also accepts signs, spaces and
+    # non-ASCII decimal digits, so "NACA24-1" parsed as thickness -1
+    # (stepping it rebuilt the degenerate "NACA2400") and "NACA24 2"
+    # as thickness 2. A non-string label died in startswith instead of
+    # returning None like other non-NACA labels.
+    if (
+        isinstance(airfoil_str, str)
+        and airfoil_str.startswith("NACA")
+        and len(airfoil_str) == 8
+        and airfoil_str[4:].isascii()
+        and airfoil_str[4:].isdigit()
+    ):
+        return int(airfoil_str[4]), int(airfoil_str[5]), int(airfoil_str[6:8])
     return None
 
 
@@ -43,6 +51,8 @@ def is_valid_typed_naca(user_text):
     Only ASCII digits count: ``str.isdigit`` also accepts characters
     like "²" that ``int()`` then rejects, which crashed this check.
     """
+    if not isinstance(user_text, str):
+        return False
     if len(user_text) != 4 or not (user_text.isascii() and user_text.isdigit()):
         return False
     if not 1 <= int(user_text[2:]) <= 40:
@@ -62,7 +72,7 @@ def step_naca_param(airfoil_str, key):
     the standard mid-chord position of the app's default NACA2412.
     """
     params = parse_naca(airfoil_str)
-    if params is None:
+    if params is None or not isinstance(key, str):
         return airfoil_str
     m, p, t = params
     key = key.lower()

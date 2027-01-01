@@ -13,6 +13,16 @@ def test_parse_naca_rejects_non_naca_labels():
     assert parse_naca("NACA012") is None       # not 4 digits
     assert parse_naca("NACA00122") is None
     assert parse_naca("NACA00a2") is None      # non-digit digits
+    # int() accepts signs, spaces and non-ASCII decimal digits, so these
+    # used to parse ("NACA24-1" as thickness -1, which stepping rebuilt
+    # as the degenerate "NACA2400") instead of being rejected.
+    assert parse_naca("NACA24-1") is None
+    assert parse_naca("NACA24 2") is None
+    assert parse_naca("NACA٢٤١٢") is None
+    # A non-string label returns None like other non-NACA labels instead
+    # of dying in startswith.
+    assert parse_naca(None) is None
+    assert parse_naca(2412) is None
 
 
 def test_build_naca_roundtrip():
@@ -64,6 +74,12 @@ def test_step_naca_param_leaves_non_naca_labels_untouched():
         assert step_naca_param("KFM2", key) == "KFM2"
 
 
+def test_step_naca_param_non_string_key_leaves_label_untouched():
+    # A non-string key used to die in key.lower().
+    assert step_naca_param("NACA2412", None) == "NACA2412"
+    assert step_naca_param("NACA2412", 1) == "NACA2412"
+
+
 def test_step_naca_param_keys_are_case_insensitive():
     assert step_naca_param("NACA2412", "S") == "NACA2312"
     assert step_naca_param("NACA2412", "Q") == "NACA3412"
@@ -93,3 +109,6 @@ def test_is_valid_typed_naca():
     assert not is_valid_typed_naca("012")
     assert not is_valid_typed_naca("24122")
     assert not is_valid_typed_naca("00a2")
+    # Non-string input is rejected, not a TypeError from len().
+    assert not is_valid_typed_naca(None)
+    assert not is_valid_typed_naca(2412)
