@@ -67,6 +67,15 @@ def test_step_naca_param_thickness_keys():
     assert step_naca_param("NACA2412", "d") == "NACA2411"
     assert step_naca_param("NACA2440", "e") == "NACA2440"
     assert step_naca_param("NACA2401", "d") == "NACA2401"
+    # An already out-of-range thickness repairs into 1-40 on any step:
+    # stepping down from 99 used to land on 98, still above the clamp,
+    # and stepping camber on a zero-thickness label kept the degenerate
+    # thickness generate_naca4 rejects.
+    assert step_naca_param("NACA2499", "d") == "NACA2440"
+    assert step_naca_param("NACA2499", "q") == "NACA3440"
+    assert step_naca_param("NACA2400", "q") == "NACA3401"
+    # An unrecognised key is not a step and leaves the label as-is.
+    assert step_naca_param("NACA2499", "x") == "NACA2499"
 
 
 def test_step_naca_param_leaves_non_naca_labels_untouched():

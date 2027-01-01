@@ -90,4 +90,10 @@ def step_naca_param(airfoil_str, key):
         t = min(t + 1, 40)
     elif key == "d":    # decrease thickness
         t = max(t - 1, 1)
+    if key in ("q", "a", "w", "s", "e", "d"):
+        # An already out-of-range thickness repairs into the supported
+        # 1-40 instead of staying invalid: stepping down from "2499"
+        # used to land on 98, and stepping camber on "2400" kept the
+        # degenerate zero thickness generate_naca4 rejects.
+        t = min(max(t, 1), 40)
     return build_naca(m, p, t)
